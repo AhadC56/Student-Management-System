@@ -1,0 +1,14 @@
+{
+    "S001": {
+        "name": "John",
+        "courses": {
+            "Math": 85,
+            "English": 90,
+            "Science": 88
+        }
+    },
+    "0001": {
+        "name": "Ahad",
+        "courses": {}
+    }
+}

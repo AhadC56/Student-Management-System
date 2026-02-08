@@ -1,50 +1,90 @@
 from storage import load_data, save_data
-from student import add_student, add_course, calculate_average, get_grade, delete_student
+from student import (add_student, update_student, delete_student, add_course,
+                     calculate_average, get_grade, search_student_by_id, 
+                     search_student_by_name)
+from utils import validate_marks, validate_student_id, validate_name, format_student_display
+
 
 def main():
     students = load_data()
     
     while True:
-        print("\n" + "="*40)
-        print("   STUDENT MANAGEMENT SYSTEM")
-        print("="*40)
+        print("\n" + "="*50)
+        print("        STUDENT MANAGEMENT SYSTEM")
+        print("="*50)
         print("1. Add New Student")
-        print("2. View All Students")
-        print("3. View Student Details")
-        print("4. Add Course to Student")
-        print("5. Delete Student")
-        print("6. Exit")
-        print("="*40)
+        print("2. Update Student Name")
+        print("3. Delete Student")
+        print("4. View All Students")
+        print("5. View Student Details")
+        print("6. Add Course to Student")
+        print("7. Search Student")
+        print("8. Exit")
+        print("="*50)
         
-        choice = input("\nEnter your choice (1-6): ")
+        choice = input("\nEnter your choice (1-8): ")
         
         # Option 1: Add Student
         if choice == "1":
             print("\n--- Add New Student ---")
-            student_id = input("Enter Student ID (e.g., S001): ")
-            name = input("Enter Student Name: ")
+            
+            student_id = input("Enter Student ID (e.g., S001): ").strip()
+            if not validate_student_id(student_id):
+                print("Error: Invalid ID format! Use format like S001, S002, etc.")
+                continue
+            
+            if student_id in students:
+                print("Error: Student ID already exists!")
+                continue
+            
+            name = input("Enter Student Name: ").strip()
+            if not validate_name(name):
+                print("Error: Name cannot be empty!")
+                continue
             
             if add_student(students, student_id, name):
                 save_data(students)
         
-        # Option 2: View All Students
+        # Option 2: Update Student
         elif choice == "2":
-            print("\n--- All Students ---")
-            if not students:
-                print("No students in the system!")
+            print("\n--- Update Student ---")
+            student_id = input("Enter Student ID: ").strip()
+            
+            if student_id not in students:
+                print("Error: Student not found!")
             else:
-                print(f"\n{'ID':<10} {'Name':<20} {'Courses':<10} {'Average':<10} {'Grade'}")
-                print("-" * 60)
-                for sid, info in students.items():
-                    num_courses = len(info["courses"])
-                    avg = calculate_average(students, sid)
-                    grade = get_grade(avg) if avg > 0 else "N/A"
-                    print(f"{sid:<10} {info['name']:<20} {num_courses:<10} {avg:<10.2f} {grade}")
+                print(f"Current name: {students[student_id]['name']}")
+                new_name = input("Enter new name: ").strip()
+                
+                if not validate_name(new_name):
+                    print("Error: Name cannot be empty!")
+                elif update_student(students, student_id, new_name):
+                    save_data(students)
         
-        # Option 3: View Student Details
+        # Option 3: Delete Student
         elif choice == "3":
+            print("\n--- Delete Student ---")
+            student_id = input("Enter Student ID to delete: ").strip()
+            
+            if student_id not in students:
+                print("Error: Student not found!")
+            else:
+                student_name = students[student_id]['name']
+                confirm = input(f"Are you sure you want to delete {student_name} ({student_id})? (yes/no): ")
+                
+                if confirm.lower() == "yes":
+                    if delete_student(students, student_id):
+                        save_data(students)
+        
+        # Option 4: View All Students
+        elif choice == "4":
+            print("\n--- All Students ---")
+            format_student_display(students)
+        
+        # Option 5: View Student Details
+        elif choice == "5":
             print("\n--- View Student Details ---")
-            student_id = input("Enter Student ID: ")
+            student_id = input("Enter Student ID: ").strip()
             
             if student_id not in students:
                 print("Error: Student not found!")
@@ -65,38 +105,67 @@ def main():
                     print(f"\nAverage: {avg:.2f}")
                     print(f"Grade: {grade}")
         
-        # Option 4: Add Course
-        elif choice == "4":
+        # Option 6: Add Course
+        elif choice == "6":
             print("\n--- Add Course to Student ---")
-            student_id = input("Enter Student ID: ")
+            student_id = input("Enter Student ID: ").strip()
             
             if student_id not in students:
                 print("Error: Student not found!")
             else:
-                course_name = input("Enter Course Name: ")
+                course_name = input("Enter Course Name: ").strip()
+                
+                if not course_name:
+                    print("Error: Course name cannot be empty!")
+                    continue
                 
                 try:
                     marks = int(input("Enter Marks (0-100): "))
-                    if add_course(students, student_id, course_name, marks):
+                    
+                    if not validate_marks(marks):
+                        print("Error: Marks must be between 0 and 100!")
+                    elif add_course(students, student_id, course_name, marks):
                         save_data(students)
+                
                 except ValueError:
                     print("Error: Please enter a valid number!")
         
-        # Option 5: Delete Student
-        elif choice == "5":
-            print("\n--- Delete Student ---")
-            student_id = input("Enter Student ID to delete: ")
+        # Option 7: Search Student
+        elif choice == "7":
+            print("\n--- Search Student ---")
+            print("1. Search by ID")
+            print("2. Search by Name")
+            search_choice = input("Choose (1 or 2): ")
             
-            if student_id in students:
-                confirm = input(f"Are you sure you want to delete {students[student_id]['name']}? (yes/no): ")
-                if confirm.lower() == "yes":
-                    if delete_student(students, student_id):
-                        save_data(students)
+            if search_choice == "1":
+                student_id = input("Enter Student ID: ").strip()
+                result = search_student_by_id(students, student_id)
+                
+                if result:
+                    print(f"\nFound: {student_id} - {result['name']}")
+                    if result['courses']:
+                        print("Courses:")
+                        for course, marks in result['courses'].items():
+                            print(f"  {course}: {marks}")
+                else:
+                    print("Student not found!")
+            
+            elif search_choice == "2":
+                name = input("Enter name to search: ").strip()
+                results = search_student_by_name(students, name)
+                
+                if results:
+                    print(f"\nFound {len(results)} student(s):")
+                    for sid, info in results:
+                        print(f"  {sid}: {info['name']}")
+                else:
+                    print("No students found!")
+            
             else:
-                print("Error: Student not found!")
+                print("Invalid choice!")
         
-        # Option 6: Exit
-        elif choice == "6":
+        # Option 8: Exit
+        elif choice == "8":
             print("\nSaving data and exiting...")
             save_data(students)
             print("Goodbye!")
@@ -104,7 +173,8 @@ def main():
         
         # Invalid choice
         else:
-            print("\nInvalid choice! Please enter a number between 1 and 6.")
+            print("\nInvalid choice! Please enter a number between 1 and 8.")
+
 
 if __name__ == "__main__":
     main()

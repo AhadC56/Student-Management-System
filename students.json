@@ -10,5 +10,11 @@
     "0001": {
         "name": "Ahad",
         "courses": {}
+    },
+    "S002": {
+        "name": "John Doe",
+        "courses": {
+            "Math": 85
+        }
     }
 }
